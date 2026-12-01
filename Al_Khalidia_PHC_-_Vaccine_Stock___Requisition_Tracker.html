@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Al Khalidia PHC - Vaccine Stock & Requisition Tracker</title>
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PHC Vaccines" />
+  <link id="dynamic-manifest" rel="manifest" href="" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            clinical: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    @media print {
+      body { background-color: #ffffff !important; }
+      .no-print { display: none !important; }
+      #view-matrix { display: block !important; }
+      #view-entry, #view-directory { display: none !important; }
+      .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+      table { font-size: 10px !important; width: 100% !important; }
+      th, td { padding: 4px 3px !important; border: 1px solid #94a3b8 !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-24 md:pb-12">
+
+  <!-- ==================== TOP CLINICAL HEADER ==================== -->
+  <header class="bg-clinical-800 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-clinical-600 flex items-center justify-center text-white shadow-inner border border-clinical-500 shrink-0">
+          <i class="fa-solid fa-syringe text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-tight">Al Khalidia PHC Pharmacy</h1>
+          <p class="text-[11px] sm:text-xs text-clinical-200 font-medium">Vaccine Stock & Requisition Tracker</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Switcher -->
+      <div class="hidden md:flex bg-clinical-900/70 p-1 rounded-xl border border-clinical-700">
+        <button onclick="switchTab('entry')" id="desk-tab-entry" class="px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition flex items-center gap-2 bg-white text-clinical-900 shadow-sm">
+          <i class="fa-solid fa-mobile-screen-button"></i> Fast Stock Entry
+        </button>
+        <button onclick="switchTab('directory')" id="desk-tab-directory" class="px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition flex items-center gap-2 text-clinical-100 hover:text-white">
+          <i class="fa-solid fa-list-check"></i> Clinic Vaccine List (<span id="desk-active-count">17</span>/29)
+        </button>
+        <button onclick="switchTab('matrix')" id="desk-tab-matrix" class="px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition flex items-center gap-2 text-clinical-100 hover:text-white">
+          <i class="fa-solid fa-table-cells"></i> Weekly Chart & Sheet
+        </button>
+      </div>
+
+      <!-- Staff Profile, PIN Lock & Live Sync Status -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button onclick="openStaffModal()" id="staff-badge-btn" class="inline-flex items-center gap-1.5 text-xs font-bold bg-clinical-900/90 hover:bg-clinical-700 text-white px-2.5 sm:px-3 py-1.5 rounded-full border border-clinical-500 shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-user-nurse text-amber-300"></i>
+          <span id="staff-badge-text">Set Staff & Room</span>
+        </button>
+
+        <button onclick="openPinModal()" id="pin-status-btn" class="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 px-2.5 sm:px-3 py-1.5 rounded-full border border-amber-400/50 shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-lock" id="pin-status-icon"></i>
+          <span id="pin-status-text">Locked (View Only)</span>
+        </button>
+
+        <button onclick="openActivityModal()" class="inline-flex items-center gap-1.5 text-xs font-bold bg-clinical-900/90 hover:bg-clinical-700 text-clinical-100 px-2.5 sm:px-3 py-1.5 rounded-full border border-clinical-600 shadow-sm transition active:scale-95" title="Live Staff Audit Log">
+          <i class="fa-solid fa-clock-rotate-left text-emerald-300"></i>
+          <span class="hidden sm:inline">Log</span>
+          <span class="bg-clinical-700 text-white px-1.5 py-0.2 rounded-full text-[10px]" id="header-activity-count">0</span>
+        </button>
+
+        <span id="sync-status-badge" class="inline-flex items-center gap-1.5 text-xs bg-clinical-900/90 text-clinical-100 px-2.5 sm:px-3 py-1.5 rounded-full border border-clinical-700 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
+          <span id="sync-text">Connecting...</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 pt-4">
+
+    <!-- ==================== VIEW 1: FAST STOCK ENTRY ==================== -->
+    <section id="view-entry" class="space-y-4">
+
+      <!-- View-Only PIN Warning Banner (Shown when locked) -->
+      <div id="locked-banner" class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-shield-halved text-base"></i>
+          </div>
+          <div class="text-xs text-amber-950">
+            <p class="font-extrabold text-sm">View-Only Mode Active (Live Multi-Device Sync)</p>
+            <p class="text-amber-800 mt-0.5">Enter the 4-digit Clinic PIN (Default: <strong>1234</strong>) and your Staff/Room tag to record or adjust stock counts across all devices.</p>
+          </div>
+        </div>
+        <button onclick="openPinModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm transition active:scale-95 whitespace-nowrap self-start sm:self-center">
+          <i class="fa-solid fa-unlock-keyhole mr-1"></i> Unlock Editing
+        </button>
+      </div>
+
+      <!-- Day & ISO Week Control Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-clinical-700 bg-clinical-50 px-2.5 py-1 rounded-md border border-clinical-200" id="active-items-pill">17 Active Branded Vaccines</span>
+              <button onclick="switchTab('directory')" class="text-[11px] font-bold text-blue-700 hover:underline flex items-center gap-1">
+                <i class="fa-solid fa-sliders"></i> Manage 29-Item Master List
+              </button>
+            </div>
+            <h2 class="text-base font-bold text-slate-800 mt-1">Daily Vaccine Stock & Requisition Entry</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5" title="Select ISO Week for Shared Cloud Sheet">
+              <i class="fa-solid fa-calendar-week text-clinical-600 text-sm"></i>
+              <input type="week" id="session-week" onchange="changeWeekId(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-700 focus:outline-none" />
+            </div>
+            <button onclick="triggerInstallApp()" class="flex items-center gap-1.5 bg-clinical-50 hover:bg-clinical-100 border border-clinical-200 rounded-xl px-3 py-1.5 text-xs font-bold text-clinical-800 transition">
+              <i class="fa-solid fa-mobile-screen-button text-clinical-600"></i>
+              <span>Install App</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Recent Update Ticker -->
+        <div id="live-ticker-bar" class="hidden bg-clinical-50/90 border border-clinical-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 truncate">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-clinical-700 text-white text-[10px] font-extrabold shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping"></span> LIVE
+            </span>
+            <span id="live-ticker-text" class="font-semibold text-clinical-950 truncate">Waiting for updates...</span>
+          </div>
+          <button onclick="openActivityModal()" class="text-[11px] font-extrabold text-clinical-700 hover:underline shrink-0">View Log</button>
+        </div>
+
+        <!-- Day Selector Pills (MON - FRI, Default TUE) -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Select Requisition Day</label>
+          <div class="grid grid-cols-5 gap-2" id="day-selector-grid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Daily Totals Bar + Quick Sheet Actions -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-4 sm:gap-6">
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500 uppercase">Total Demand</div>
+              <div class="text-lg font-extrabold text-blue-700" id="day-total-demand">0</div>
+            </div>
+            <div class="h-7 w-px bg-slate-200"></div>
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500 uppercase">Returned</div>
+              <div class="text-lg font-extrabold text-amber-600" id="day-total-returned">0</div>
+            </div>
+            <div class="h-7 w-px bg-slate-200"></div>
+            <div>
+              <div class="text-[11px] font-semibold text-slate-500 uppercase">Net Issued</div>
+              <div class="text-lg font-extrabold text-clinical-700" id="day-total-issued">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="guardedAction(() => openConfirmModal('restoreDefault'))" class="px-3 py-2 rounded-xl text-xs font-bold bg-clinical-50 border border-clinical-300 text-clinical-800 hover:bg-clinical-100 active:scale-95 transition flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-solid fa-rotate-left text-clinical-600"></i> Load Sheet MON & TUE Data
+            </button>
+            <button onclick="guardedAction(() => openConfirmModal('nilDay'))" class="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 active:scale-95 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-ban text-slate-400"></i> Mark Unentered NIL (0)
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Validation Alert Banner -->
+        <div id="validation-banner" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-start gap-2.5 text-rose-800 text-xs">
+          <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5"></i>
+          <div>
+            <p class="font-bold">Entry Check Required on <span id="validation-day-name">TUE</span></p>
+            <p id="validation-banner-text" class="mt-0.5 text-rose-700"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search, Category Filter Tabs & Compact Toggle -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5 sticky top-[62px] z-20">
+        <div class="flex items-center justify-between gap-2">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="vaccine-search" oninput="renderVaccineCards()" placeholder="Search Brand (PREVENAR, HEXAXIM, BCG), Code, or Generic Name..." class="w-full pl-9 pr-8 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-clinical-500" />
+            <button onclick="clearSearchFilter()" id="clear-search-btn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+          <button onclick="toggleCompactMode()" class="px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-compress"></i> <span id="compact-label">Compact</span>
+          </button>
+        </div>
+
+        <!-- Filter Tabs: All Active (17) | Routine 10 | Additional 7 | Entered Today | Alerts -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" id="quick-filter-pills">
+          <button onclick="setQuickFilter('all')" id="qf-all" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-clinical-700 text-white transition whitespace-nowrap">All Active (17)</button>
+          <button onclick="setQuickFilter('routine')" id="qf-routine" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">Routine 10</button>
+          <button onclick="setQuickFilter('additional')" id="qf-additional" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">Additional 7</button>
+          <button onclick="setQuickFilter('entered')" id="qf-entered" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">Entered Today</button>
+          <button onclick="setQuickFilter('alerts')" id="qf-alerts" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">Alerts</button>
+        </div>
+      </div>
+
+      <!-- Vaccine Entry Cards Container (Grouped cleanly when showing All Active) -->
+      <div id="vaccine-cards-container" class="space-y-5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Bottom Quick Handover Card -->
+      <div class="bg-clinical-900 text-white rounded-2xl p-4 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-clinical-700 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-check-double text-clinical-200"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm">Ready to share <span id="footer-day-label" class="underline decoration-clinical-400">TUE</span> stock counts?</h3>
+            <p class="text-xs text-clinical-200">Copy formatted summary for WhatsApp or inspect the full MON–FRI matrix.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <button onclick="copyWhatsAppSummary('day')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <i class="fa-brands fa-whatsapp text-base"></i> Copy WhatsApp Summary
+          </button>
+          <button onclick="switchTab('matrix')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-white text-clinical-900 hover:bg-clinical-50 text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            Weekly Chart & Sheet <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 2: CLINIC VACCINE LIST & 29-ITEM MASTER DIRECTORY ==================== -->
+    <section id="view-directory" class="hidden space-y-4">
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-clinical-700 bg-clinical-50 px-2.5 py-1 rounded-md border border-clinical-200">Master Clinic Inventory (29 Items)</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-1">Al Khalidia PHC Complete Vaccine Directory</h2>
+            <p class="text-xs text-slate-500">All 17 branded vaccines (10 Routine + 7 Additional) are enabled by default. Toggle any of the 29 items on/off if fridge availability changes.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="guardedAction(() => restoreDefault17Active())" class="px-3.5 py-2 rounded-xl bg-clinical-700 hover:bg-clinical-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate-left"></i> Reset to 17 Branded Items
+            </button>
+            <button onclick="switchTab('entry')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 transition">
+              Back to Fast Entry
+            </button>
+          </div>
+        </div>
+
+        <!-- Directory Search & Filter -->
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="directory-search" oninput="renderDirectoryView()" placeholder="Search all 29 items by Sr. No, Code, Brand, or Generic Name..." class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-clinical-500" />
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto">
+            <button onclick="setDirectoryFilter('all29')" id="df-all29" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-clinical-700 text-white whitespace-nowrap">All 29 Master Items</button>
+            <button onclick="setDirectoryFilter('branded17')" id="df-branded17" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">17 Branded Available</button>
+            <button onclick="setDirectoryFilter('unbranded12')" id="df-unbranded12" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap">12 Unbranded / Zero Stock</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 29-Item Master Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-3 font-extrabold w-14 text-center">Sr.</th>
+                <th class="py-3 px-3 font-extrabold w-28">Item Code</th>
+                <th class="py-3 px-3 font-extrabold w-36">Brand Name</th>
+                <th class="py-3 px-3 font-extrabold">Vaccine Generic Name</th>
+                <th class="py-3 px-3 font-extrabold w-32">Group</th>
+                <th class="py-3 px-3 font-extrabold w-28 text-center">Tracker Status</th>
+              </tr>
+            </thead>
+            <tbody id="directory-table-body" class="divide-y divide-slate-200 text-xs">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 3: WEEKLY CHART & REQUISITION MATRIX ==================== -->
+    <section id="view-matrix" class="hidden space-y-5">
+
+      <!-- Export & Sheet Actions Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Weekly Requisition Sheet & Consumption Chart</h2>
+          <p class="text-xs text-slate-500">Live synchronized MON–FRI matrix with automatic row & daily column totals.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copyWhatsAppSummary('week')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+            <i class="fa-brands fa-whatsapp text-sm"></i> Copy WhatsApp Summary
+          </button>
+          <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-clinical-700 hover:bg-clinical-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+            <i class="fa-solid fa-file-csv text-sm"></i> Export CSV (Excel)
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+            <i class="fa-solid fa-print text-sm"></i> Print Sheet
+          </button>
+          <button onclick="guardedAction(() => openConfirmModal('restoreDefault'))" class="px-3.5 py-2 rounded-xl bg-clinical-50 hover:bg-clinical-100 text-clinical-800 border border-clinical-200 text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate-left"></i> Load Sheet MON & TUE Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Horizontal Bar Chart Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-chart-bar text-clinical-600"></i> Weekly Demand & Net Issued by Vaccine
+            </h3>
+            <p class="text-xs text-slate-500">Visual breakdown of cumulative weekly issued and returned doses across active clinic vaccines</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-semibold">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-clinical-600 inline-block"></span> Net Issued</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Returned</span>
+          </div>
+        </div>
+        <div id="consumption-chart" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Official MON-FRI Digital Requisition Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base text-slate-900">Vaccine Requisition Form – AL KHALIDIA PHC Pharmacy</h3>
+            <p class="text-xs text-slate-500" id="matrix-meta-subtitle">Week: -- | Staff: --</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-bold">
+            <span class="px-2 py-1 rounded bg-blue-50 text-blue-700 border border-blue-200">D = Demand</span>
+            <span class="px-2 py-1 rounded bg-amber-50 text-amber-700 border border-amber-200">R = Returned</span>
+            <span class="px-2 py-1 rounded bg-clinical-50 text-clinical-700 border border-clinical-200">I = Issued</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[960px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-[11px] uppercase tracking-wider border-b border-slate-300">
+                <th rowspan="2" class="py-2.5 px-3 font-extrabold border-r border-slate-300 sticky left-0 bg-slate-100 z-10 w-24">Code</th>
+                <th rowspan="2" class="py-2.5 px-3 font-extrabold border-r border-slate-300 min-w-[230px]">Brand & Generic Description</th>
+                <th colspan="3" class="py-1.5 px-2 text-center font-extrabold border-r border-slate-300 bg-slate-200/70">MON</th>
+                <th colspan="3" class="py-1.5 px-2 text-center font-extrabold border-r border-slate-300">TUE</th>
+                <th colspan="3" class="py-1.5 px-2 text-center font-extrabold border-r border-slate-300 bg-slate-200/70">WED</th>
+                <th colspan="3" class="py-1.5 px-2 text-center font-extrabold border-r border-slate-300">THU</th>
+                <th colspan="3" class="py-1.5 px-2 text-center font-extrabold border-r border-slate-300 bg-slate-200/70">FRI</th>
+                <th colspan="3" class="py-1.5 px-2 text-center font-extrabold bg-clinical-800 text-white">WEEK TOTAL</th>
+              </tr>
+              <tr class="text-[10px] font-bold text-slate-600 border-b border-slate-300 bg-slate-50">
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-blue-700">D</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-amber-700">R</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-300 text-clinical-700">I</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-blue-700">D</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-amber-700">R</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-300 text-clinical-700">I</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-blue-700">D</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-amber-700">R</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-300 text-clinical-700">I</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-blue-700">D</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-amber-700">R</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-300 text-clinical-700">I</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-blue-700">D</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-200 text-amber-700">R</th>
+                <th class="py-1 px-1.5 text-center border-r border-slate-300 text-clinical-700">I</th>
+                <th class="py-1 px-1.5 text-center border-r border-clinical-700 bg-clinical-900 text-blue-200">D</th>
+                <th class="py-1 px-1.5 text-center border-r border-clinical-700 bg-clinical-900 text-amber-200">R</th>
+                <th class="py-1 px-1.5 text-center bg-clinical-900 text-emerald-300">I</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-table-body" class="divide-y divide-slate-200 text-xs">
+              <!-- Populated by JS -->
+            </tbody>
+            <tfoot id="matrix-table-foot" class="bg-slate-100 font-extrabold text-xs border-t-2 border-slate-300">
+              <!-- Populated by JS -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30 no-print">
+    <div class="grid grid-cols-4 h-16">
+      <button onclick="switchTab('entry')" id="mob-tab-entry" class="flex flex-col items-center justify-center gap-1 text-clinical-700 font-bold border-t-2 border-clinical-600 bg-clinical-50/50">
+        <i class="fa-solid fa-syringe text-base"></i>
+        <span class="text-[11px]">Fast Entry</span>
+      </button>
+      <button onclick="switchTab('directory')" id="mob-tab-directory" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold border-t-2 border-transparent">
+        <i class="fa-solid fa-list-check text-base"></i>
+        <span class="text-[11px]">Vaccine List</span>
+      </button>
+      <button onclick="switchTab('matrix')" id="mob-tab-matrix" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold border-t-2 border-transparent">
+        <i class="fa-solid fa-chart-column text-base"></i>
+        <span class="text-[11px]">Weekly Chart</span>
+      </button>
+      <button onclick="openShareExportModal()" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold border-t-2 border-transparent hover:text-clinical-700">
+        <i class="fa-solid fa-share-nodes text-base"></i>
+        <span class="text-[11px]">Export</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== CUSTOM TOAST NOTIFICATION ==================== -->
+  <div id="toast-box" class="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl z-50 transform translate-y-24 opacity-0 transition-all duration-300 flex items-center gap-3 pointer-events-none no-print">
+    <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+      <i class="fa-solid fa-check"></i>
+    </div>
+    <div class="text-xs font-medium" id="toast-message">Saved.</div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-clinical-100 text-clinical-700 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-circle-question text-lg"></i>
+        </div>
+        <div>
+          <h3 id="modal-title" class="font-bold text-base text-slate-900">Confirm Action</h3>
+          <p id="modal-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">Proceed?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-clinical-700 hover:bg-clinical-800 text-white shadow-sm transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STAFF & ROOM IDENTITY MODAL ==================== -->
+  <div id="staff-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-clinical-100 text-clinical-700 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-id-badge text-lg"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-slate-900">Staff & Station Identity</h3>
+            <p class="text-xs text-slate-500">Saved on this device to tag all your live stock updates.</p>
+          </div>
+        </div>
+        <button onclick="closeStaffModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Your Name or Initials</label>
+          <input type="text" id="modal-staff-input" placeholder="e.g., Nurse Sara or Pharm. Ali" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-clinical-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Clinic Room / Station</label>
+          <select id="modal-room-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-clinical-500">
+            <option value="Immunization Room">Immunization Room</option>
+            <option value="Room 1">Room 1</option>
+            <option value="Room 2">Room 2</option>
+            <option value="Room 3">Room 3</option>
+            <option value="Pharmacy">Pharmacy</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeStaffModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button onclick="saveStaffProfile()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-clinical-700 hover:bg-clinical-800 text-white shadow-sm transition">Save Identity</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4-DIGIT CLINIC PIN UNLOCK MODAL ==================== -->
+  <div id="pin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-key text-lg"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-slate-900" id="pin-modal-title">Clinic Staff PIN Access</h3>
+            <p class="text-xs text-slate-500">Prevents accidental edits while allowing live viewing across devices.</p>
+          </div>
+        </div>
+        <button onclick="closePinModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div id="pin-unlock-section" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Enter 4-Digit Clinic PIN <span class="text-slate-400 font-normal">(Default: 1234)</span></label>
+          <input type="password" inputmode="numeric" maxlength="4" id="pin-code-input" placeholder="••••"
+            onkeydown="if(event.key==='Enter') submitPinUnlock()"
+            class="w-full px-4 py-3 text-center tracking-[0.5em] text-xl font-black bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-clinical-500" />
+          <p id="pin-error-msg" class="hidden text-xs font-bold text-rose-600 mt-1.5">Incorrect PIN. Please try again.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Staff Name / Initials</label>
+            <input type="text" id="pin-staff-input" placeholder="e.g., Nurse Sara" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Room / Station</label>
+            <select id="pin-room-select" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+              <option value="Immunization Room">Immunization Room</option>
+              <option value="Room 1">Room 1</option>
+              <option value="Room 2">Room 2</option>
+              <option value="Room 3">Room 3</option>
+              <option value="Pharmacy">Pharmacy</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="closePinModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button onclick="submitPinUnlock()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-clinical-700 hover:bg-clinical-800 text-white shadow-sm">Unlock Sheet</button>
+        </div>
+      </div>
+
+      <div id="pin-manage-section" class="hidden space-y-3">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex items-center justify-between">
+          <span><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Editing is currently <strong>Unlocked</strong> on this device.</span>
+          <button onclick="lockSession()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-bold text-[11px]">Lock Now</button>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Update Shared 4-Digit Clinic PIN</label>
+          <div class="flex items-center gap-2">
+            <input type="text" inputmode="numeric" maxlength="4" id="new-pin-input" placeholder="New 4-digit PIN" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold tracking-widest" />
+            <button onclick="updateClinicPin()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Change PIN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIVE ACTIVITY AUDIT LOG MODAL ==================== -->
+  <div id="activity-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[82vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> Live Staff Activity Log
+          </h3>
+          <p class="text-xs text-slate-300 mt-0.5">Real-time audit trail of updates across all clinic rooms & devices</p>
+        </div>
+        <button onclick="closeActivityModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="activity-feed-list" class="p-4 overflow-y-auto space-y-2.5 flex-1 text-xs">
+        <!-- Populated by JS -->
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeActivityModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INSTALL MOBILE APP GUIDE MODAL ==================== -->
+  <div id="install-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-clinical-800 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img id="install-preview-icon" alt="App Icon" class="w-11 h-11 rounded-xl border border-clinical-500 shadow-sm bg-clinical-900" />
+          <div>
+            <h3 class="font-bold text-base">Install Al Khalidia PHC App</h3>
+            <p class="text-xs text-clinical-200">Full-screen mobile app with live multi-staff sync</p>
+          </div>
+        </div>
+        <button onclick="closeInstallModal()" class="w-9 h-9 rounded-xl bg-clinical-900 hover:bg-clinical-700 text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3.5 text-xs text-slate-700">
+        <div id="native-prompt-box" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-extrabold text-emerald-950">One-Tap Install Available</p>
+            <p class="text-emerald-800 mt-0.5">Install directly onto your device home screen.</p>
+          </div>
+          <button onclick="executeDeferredInstall()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-sm shrink-0">
+            Install Now
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-extrabold text-slate-900 flex items-center gap-2 text-sm">
+            <i class="fa-brands fa-apple text-base"></i> iPhone / iPad (Safari)
+          </h4>
+          <ol class="list-decimal list-inside space-y-1 text-slate-600">
+            <li>Open this link in <strong>Safari</strong> (not inside WhatsApp browser).</li>
+            <li>Tap the <strong>Share</strong> icon (<i class="fa-solid fa-arrow-up-from-bracket text-clinical-700"></i>) at the bottom bar.</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h4 class="font-extrabold text-slate-900 flex items-center gap-2 text-sm">
+            <i class="fa-brands fa-android text-emerald-600 text-base"></i> Android Phone (Chrome)
+          </h4>
+          <ol class="list-decimal list-inside space-y-1 text-slate-600">
+            <li>Open this link in <strong>Google Chrome</strong>.</li>
+            <li>Tap the <strong>Menu (<i class="fa-solid fa-ellipsis-vertical"></i>)</strong> icon in the top-right corner.</li>
+            <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button onclick="copyAppLink()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-link text-clinical-600"></i> Copy App Link
+        </button>
+        <button onclick="closeInstallModal()" class="px-5 py-2 rounded-xl bg-clinical-700 hover:bg-clinical-800 text-white text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE SHARE & EXPORT MODAL ==================== -->
+  <div id="share-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Share & Export Requisition</h3>
+        <button onclick="closeShareExportModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <p class="text-xs text-slate-500">Send instant shift updates to the PHC WhatsApp group or export records.</p>
+      <div class="space-y-2 pt-1">
+        <button onclick="closeShareExportModal(); copyWhatsAppSummary('day')" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm">
+          <i class="fa-brands fa-whatsapp text-base"></i> Copy Today's (<span id="share-day-name">TUE</span>) WhatsApp Summary
+        </button>
+        <button onclick="closeShareExportModal(); copyWhatsAppSummary('week')" class="w-full py-3 px-4 rounded-xl bg-clinical-700 hover:bg-clinical-800 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-sm">
+          <i class="fa-brands fa-whatsapp text-base"></i> Copy Full Week WhatsApp Summary
+        </button>
+        <button onclick="closeShareExportModal(); exportCSV()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-2 border border-slate-200">
+          <i class="fa-solid fa-file-csv text-clinical-700 text-base"></i> Download Excel CSV File
+        </button>
+        <button onclick="closeShareExportModal(); window.print()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center gap-2 border border-slate-200">
+          <i class="fa-solid fa-print text-slate-700 text-base"></i> Print Clean Requisition Sheet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. COMPLETE CLINIC VACCINE MASTER INVENTORY (ALL 29 ITEMS)
+    // =========================================================================
+    const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+
+    // Master list of all 29 items from the clinic inventory sheet
+    const MASTER_29_VACCINES = [
+      { sr: 1,  code: 'VIAIV05I', brand: '',          name: 'Inactivated Avian Influenza Virus (H5N8)',                             category: 'master' },
+      { sr: 2,  code: 'VHIBS00I', brand: '',          name: 'HAEMOPHILUS INFLUENZAE TYPE B VACCINE',                                category: 'master' },
+      { sr: 3,  code: 'VHEPA05I', brand: '',          name: 'Hepatitis A vaccine Pediatric 0.5ml',                                  category: 'master' },
+      { sr: 4,  code: 'VPNEU00I', brand: '',          name: 'Pneumococcal Polysaccharide vaccine-23 Valent (PPSV23) Injection Syringe', category: 'master' },
+      { sr: 5,  code: 'VTUBR10I', brand: '',          name: 'Tuberculin Purified Protein Derivative (PPD) Injection 10 iu /0.1 ml Vial', category: 'master' },
+      { sr: 6,  code: 'VTYPH00I', brand: '',          name: 'Typhoid & Paratyphoid (A & B) vaccine Injection Vial',               category: 'master' },
+      { sr: 7,  code: 'VHEPA00I', brand: '',          name: 'Hepatitis A vaccines Injection 320 antigen 1 ml Vial',                 category: 'master' },
+      { sr: 8,  code: 'VPOLV00I', brand: '',          name: 'POLIO VACCINE INJECTION',                                            category: 'master' },
+      { sr: 9,  code: 'VPCV020I', brand: 'PREVENAR',  name: 'Pneumococcal Conjugate 20 valent Vaccine (PCV20)',                    category: 'routine', order: 9 },
+      { sr: 10, code: 'VYFEV00I', brand: '',          name: 'YELLOW FEVER VACCINE INJECTION',                                     category: 'master' },
+      { sr: 11, code: 'VBCGV00I', brand: 'BCG',       name: 'Bacillus Calmette Guerin Strain (BCG) vaccine Injection Vial',         category: 'additional', order: 11 },
+      { sr: 12, code: 'VPOLO00G', brand: 'BIVALENT',  name: 'bivalent Oral Poliovirus vaccine (bOPV) Oral Drops',                  category: 'routine', order: 7 },
+      { sr: 13, code: 'VREZO50I', brand: 'SHINGRIX',  name: 'Recombinant Zoster Vaccine',                                         category: 'additional', order: 12 },
+      { sr: 14, code: 'VHEPA10I', brand: '0',         name: 'HEPATITIS B VACCINES INJECTION 10MICROGRAMS CHILD',                    category: 'master' },
+      { sr: 15, code: 'VTDAP00I', brand: 'BOOSTRIX',  name: 'Diphtheria , Tetanus , Acellular, pertussis Vaccine for Adult',        category: 'additional', order: 13 },
+      { sr: 16, code: 'VPENT00I', brand: 'ARAPENTA',  name: 'Pentavalent vaccine Injection Vial',                                 category: 'routine', order: 2 },
+      { sr: 17, code: 'VAPEN00I', brand: 'PENTAXIM',  name: 'ACELLULAR PENTAVALENT VACCINE 5IN1',                                 category: 'routine', order: 4 },
+      { sr: 18, code: 'VTETRAXI', brand: 'TETRAXIM',  name: 'Diphtheria ,Tetanus ,acellular Pertussis (DTaP) + IPV Vaccine Injection', category: 'additional', order: 14 },
+      { sr: 19, code: 'VHPVV09I', brand: 'GARDASIL9', name: 'Human Papillomavirus Vaccine ( 9 VALENT)',                           category: 'additional', order: 15 },
+      { sr: 20, code: 'VROTA00G', brand: 'ROTARIX',   name: 'ROTAVIRUS VACCINE ORAL DOSE ORAL SYRINGE',                           category: 'routine', order: 8 },
+      { sr: 21, code: 'VHEXA00I', brand: 'HEXAXIM',   name: 'Hexavalent vaccine Injection Vial',                                  category: 'routine', order: 3 },
+      { sr: 22, code: 'VVARI00I', brand: 'VARILRIX',  name: 'Varicella vaccine (Chicken Pox) Injection Vial',                     category: 'routine', order: 1 },
+      { sr: 23, code: 'VMMRV00I', brand: 'PRIORIX',   name: 'MEASLES,MUMPS,RUBELLA VACCINE INJECTION',                            category: 'routine', order: 6 },
+      { sr: 24, code: 'VPNEC00I', brand: '',          name: 'Pneumococcal Conjugate 13 valent Vaccine (PCV13)',                    category: 'master' },
+      { sr: 25, code: 'VHEPA20I', brand: 'ENGERIX-B', name: 'HEPATITIS B VACCINES INJECTION 20MICRGRAMS ADULT',                     category: 'additional', order: 16 },
+      { sr: 26, code: 'VMEWY01I', brand: 'NIMENRIX',  name: 'Conjugate meningo vaccine (single dose)',                            category: 'routine', order: 5 },
+      { sr: 27, code: 'VINFL00I', brand: 'VAXIGRIP',  name: 'INFLUENZA VACC. INJ S.DOSE',                                         category: 'routine', order: 10 },
+      { sr: 28, code: 'MRABV25I', brand: 'VERORAB',   name: 'RABIES VACCINE INJECTION 2.5IU',                                     category: 'additional', order: 17 },
+      { sr: 29, code: 'VSMMO00I', brand: '',          name: 'Live, non-replicating Smallpox and Monkeypox Vaccine',               category: 'master' }
+    ];
+
+    // Default 17 active branded vaccines (10 Routine + 7 Additional)
+    const DEFAULT_ACTIVE_CODES = MASTER_29_VACCINES
+      .filter(v => v.category === 'routine' || v.category === 'additional')
+      .sort((a, b) => (a.order || 99) - (b.order || 99))
+      .map(v => v.code);
+
+    // Pre-loaded MON & TUE figures from the Al Khalidia PHC Requisition Sheet
+    const PRELOADED_SHEET_DATA = {
+      MON: {
+        VVARI00I: { demand: 6,  returned: 3, issued: 3,  customIssued: false },
+        VPENT00I: { demand: 17, returned: 1, issued: 16, customIssued: false },
+        VHEXA00I: { demand: 26, returned: 1, issued: 29, customIssued: true  },
+        VAPEN00I: { demand: 11, returned: 0, issued: 10, customIssued: true  },
+        VMEWY01I: { demand: 9,  returned: 0, issued: 9,  customIssued: false },
+        VMMRV00I: { demand: 16, returned: 2, issued: 14, customIssued: false },
+        VPOLO00G: { demand: 2,  returned: 0, issued: 2,  customIssued: false },
+        VROTA00G: { demand: 28, returned: 0, issued: 28, customIssued: false },
+        VPCV020I: { demand: 32, returned: 0, issued: 47, customIssued: true  },
+        VINFL00I: { demand: 5,  returned: 4, issued: 1,  customIssued: false }
+      },
+      TUE: {
+        VVARI00I: { demand: 6,  returned: 0, issued: 6,  customIssued: false },
+        VPENT00I: { demand: 26, returned: 0, issued: 26, customIssued: false },
+        VHEXA00I: { demand: 19, returned: 0, issued: 19, customIssued: false },
+        VAPEN00I: { demand: 9,  returned: 0, issued: 9,  customIssued: false },
+        VMEWY01I: { demand: 9,  returned: 0, issued: 9,  customIssued: false },
+        VMMRV00I: { demand: 14, returned: 0, issued: 14, customIssued: false },
+        VPOLO00G: { demand: 1,  returned: 0, issued: 1,  customIssued: false },
+        VROTA00G: { demand: 19, returned: 0, issued: 19, customIssued: false },
+        VPCV020I: { demand: 28, returned: 0, issued: 28, customIssued: false },
+        VINFL00I: { demand: 5,  returned: 0, issued: 5,  customIssued: false }
+      }
+    };
+
+    function getCurrentISOWeek() {
+      const now = new Date();
+      const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function createDefaultWeekData(weekId) {
+      const records = {};
+      DAYS.forEach(day => {
+        records[day] = {};
+        MASTER_29_VACCINES.forEach(v => {
+          const preset = PRELOADED_SHEET_DATA[day]?.[v.code];
+          if (preset) {
+            records[day][v.code] = {
+              demand: preset.demand,
+              returned: preset.returned,
+              issued: preset.issued,
+              customIssued: preset.customIssued,
+              touched: true,
+              lastUpdatedBy: 'PHC Sheet',
+              lastUpdatedAt: ''
+            };
+          } else {
+            records[day][v.code] = {
+              demand: 0,
+              returned: 0,
+              issued: 0,
+              customIssued: false,
+              touched: false,
+              lastUpdatedBy: '',
+              lastUpdatedAt: ''
+            };
+          }
+        });
+      });
+      return {
+        weekId,
+        clinicPin: '1234',
+        activeCodes: [...DEFAULT_ACTIVE_CODES],
+        activityLog: [],
+        records
+      };
+    }
+
+    // Device-local staff profile (in-memory)
+    let deviceProfile = {
+      staffName: '',
+      room: 'Immunization Room'
+    };
+
+    function getStaffLabel() {
+      const name = (deviceProfile.staffName || '').trim();
+      return name ? `${name} (${deviceProfile.room})` : deviceProfile.room;
+    }
+
+    let appState = {
+      weekId: getCurrentISOWeek(),
+      activeDay: 'TUE',
+      compactMode: false,
+      quickFilter: 'all',
+      directoryFilter: 'all29',
+      isUnlocked: false,
+      shared: createDefaultWeekData(getCurrentISOWeek())
+    };
+
+    // =========================================================================
+    // 2. PWA MANIFEST, APP ICON GENERATOR & SERVICE WORKER REGISTRATION
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function generateClinicalAppIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const radius = size * 0.22;
+      ctx.fillStyle = '#0f766e';
+      ctx.beginPath();
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(size - radius, 0);
+      ctx.quadraticCurveTo(size, 0, size, radius);
+      ctx.lineTo(size, size - radius);
+      ctx.quadraticCurveTo(size, size, size - radius, size);
+      ctx.lineTo(radius, size);
+      ctx.quadraticCurveTo(0, size, 0, size - radius);
+      ctx.lineTo(0, radius);
+      ctx.quadraticCurveTo(0, 0, radius, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#115e59';
+      ctx.beginPath();
+      ctx.arc(size * 0.5, size * 0.5, size * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      const barW = size * 0.14;
+      const barL = size * 0.46;
+      ctx.fillRect((size - barW) / 2, (size - barL) / 2, barW, barL);
+      ctx.fillRect((size - barL) / 2, (size - barW) / 2, barL, barW);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(size * 0.72, size * 0.28, size * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function setupPWACapabilities() {
+      try {
+        const icon192 = generateClinicalAppIconDataUrl(192);
+        const icon512 = generateClinicalAppIconDataUrl(512);
+
+        const appleIcon = document.getElementById('apple-touch-icon');
+        if (appleIcon) appleIcon.href = icon192;
+        const previewIcon = document.getElementById('install-preview-icon');
+        if (previewIcon) previewIcon.src = icon192;
+
+        const manifestObj = {
+          name: 'Al Khalidia PHC Vaccines',
+          short_name: 'PHC Vaccines',
+          description: 'Real-Time Multi-Device Vaccine Stock & Requisition Tracker for Al Khalidia PHC Pharmacy',
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#0f766e',
+          orientation: 'portrait-primary',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('dynamic-manifest');
+        if (manifestLink) manifestLink.href = manifestUrl;
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'al-khalidia-phc-v2';
+            self.addEventListener('install', (e) => { self.skipWaiting(); });
+            self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                fetch(e.request).then((res) => {
+                  const copy = res.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy)).catch(() => {});
+                  return res;
+                }).catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('PWA setup skipped in current frame:', err);
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const promptBox = document.getElementById('native-prompt-box');
+        if (promptBox) promptBox.classList.remove('hidden');
+      });
+
+      window.addEventListener('online', () => {
+        if (isCloudConnected) setSyncStatus('live', 'Live Sync Active');
+      });
+      window.addEventListener('offline', () => {
+        setSyncStatus('offline', 'Offline Queue');
+        showToast('Device offline — edits will sync when connection returns.');
+      });
+    }
+
+    function triggerInstallApp() {
+      const modal = document.getElementById('install-modal');
+      const promptBox = document.getElementById('native-prompt-box');
+      if (deferredInstallPrompt && promptBox) {
+        promptBox.classList.remove('hidden');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInstallModal() {
+      const modal = document.getElementById('install-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function executeDeferredInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('Installing Al Khalidia PHC Vaccines app...');
+        closeInstallModal();
+      }
+      deferredInstallPrompt = null;
+    }
+
+    function copyAppLink() {
+      const textarea = document.createElement('textarea');
+      textarea.value = window.location.href;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('App link copied! Paste into PHC WhatsApp group.');
+      } catch (e) {
+        showToast('Copy the URL from your browser address bar to share.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 3. FIREBASE CLOUD FIRESTORE REAL-TIME SYNC ENGINE
+    // =========================================================================
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeWeek = null;
+    let isCloudConnected = false;
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'al-khalidia-phc-tracker';
+
+    function setSyncStatus(mode, label) {
+      const dot = document.getElementById('sync-dot');
+      const text = document.getElementById('sync-text');
+      if (!dot || !text) return;
+      text.textContent = label;
+      if (mode === 'live') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+      } else if (mode === 'connecting') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+      }
+    }
+
+    async function initFirebaseSync() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSyncStatus('offline', 'Local Mode');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (user) {
+            subscribeToWeekDocument(appState.weekId);
+          }
+        });
+      } catch (err) {
+        console.error('Firebase initialization error:', err);
+        setSyncStatus('offline', 'Offline Mode');
+      }
+    }
+
+    function getWeekDocRef(weekId) {
+      // STRICT RULE 1: Public shared path under /artifacts/{appId}/public/data/{collectionName}/{docId}
+      return doc(db, 'artifacts', appId, 'public', 'data', 'vaccine_weeks', weekId);
+    }
+
+    function subscribeToWeekDocument(weekId) {
+      if (!db || !currentUser) return;
+      if (unsubscribeWeek) {
+        unsubscribeWeek();
+        unsubscribeWeek = null;
+      }
+
+      setSyncStatus('connecting', 'Syncing...');
+      const ref = getWeekDocRef(weekId);
+
+      unsubscribeWeek = onSnapshot(ref, async (snap) => {
+        isCloudConnected = true;
+        setSyncStatus('live', 'Live Sync Active');
+
+        if (!snap.exists()) {
+          const initial = createDefaultWeekData(weekId);
+          appState.shared = initial;
+          try {
+            await setDoc(ref, {
+              ...initial,
+              updatedAt: serverTimestamp()
+            });
+          } catch (e) {
+            console.error('Error seeding week doc:', e);
+          }
+        } else {
+          const data = snap.data();
+          const merged = createDefaultWeekData(weekId);
+          merged.clinicPin = data.clinicPin || '1234';
+          merged.activeCodes = Array.isArray(data.activeCodes) && data.activeCodes.length > 0
+            ? data.activeCodes
+            : [...DEFAULT_ACTIVE_CODES];
+          merged.activityLog = Array.isArray(data.activityLog) ? data.activityLog : [];
+
+          if (data.records) {
+            DAYS.forEach(day => {
+              if (data.records[day]) {
+                MASTER_29_VACCINES.forEach(v => {
+                  if (data.records[day][v.code]) {
+                    merged.records[day][v.code] = {
+                      ...merged.records[day][v.code],
+                      ...data.records[day][v.code]
+                    };
+                  }
+                });
+              }
+            });
+          }
+          appState.shared = merged;
+        }
+
+        renderAllViews();
+      }, (error) => {
+        console.error('Firestore onSnapshot error:', error);
+        isCloudConnected = false;
+        setSyncStatus('offline', 'Sync Error');
+      });
+    }
+
+    async function pushRowUpdateToCloud(day, code, updatedRec, logSummary) {
+      const staffTag = getStaffLabel();
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      updatedRec.lastUpdatedBy = staffTag;
+      updatedRec.lastUpdatedAt = timeStr;
+
+      const newLogEntry = {
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        staff: staffTag,
+        day,
+        code,
+        summary: logSummary,
+        time: timeStr
+      };
+
+      const nextLogs = [newLogEntry, ...(appState.shared.activityLog || [])].slice(0, 40);
+      appState.shared.records[day][code] = updatedRec;
+      appState.shared.activityLog = nextLogs;
+      renderAllViews();
+
+      if (!db || !currentUser) return;
+      try {
+        const ref = getWeekDocRef(appState.weekId);
+        await updateDoc(ref, {
+          [`records.${day}.${code}`]: updatedRec,
+          activityLog: nextLogs,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.error('Failed to sync row update:', err);
+        showToast('Cloud sync delayed — retrying automatically.');
+      }
+    }
+
+    async function pushFullWeekStateToCloud(logSummary) {
+      const staffTag = getStaffLabel();
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const newLogEntry = {
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        staff: staffTag,
+        day: appState.activeDay,
+        code: 'SHEET',
+        summary: logSummary,
+        time: timeStr
+      };
+      const nextLogs = [newLogEntry, ...(appState.shared.activityLog || [])].slice(0, 40);
+      appState.shared.activityLog = nextLogs;
+      renderAllViews();
+
+      if (!db || !currentUser) return;
+      try {
+        const ref = getWeekDocRef(appState.weekId);
+        await setDoc(ref, {
+          ...appState.shared,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.error('Failed to save full sheet to cloud:', err);
+      }
+    }
+
+    function getDisplayedVaccines() {
+      const activeSet = new Set(appState.shared.activeCodes || DEFAULT_ACTIVE_CODES);
+      return MASTER_29_VACCINES
+        .filter(v => activeSet.has(v.code))
+        .sort((a, b) => (a.order || (100 + a.sr)) - (b.order || (100 + b.sr)));
+    }
+
+    function getVaccineMeta(code) {
+      return MASTER_29_VACCINES.find(v => v.code === code) || { sr: 0, code, brand: code, name: '', category: 'master' };
+    }
+
+    // =========================================================================
+    // 4. PIN LOCK, STAFF PROFILE & GUARDED ACTIONS
+    // =========================================================================
+    function guardedAction(fn) {
+      if (!appState.isUnlocked) {
+        openPinModal();
+        return;
+      }
+      fn();
+    }
+
+    function openPinModal() {
+      const modal = document.getElementById('pin-modal');
+      const unlockSec = document.getElementById('pin-unlock-section');
+      const manageSec = document.getElementById('pin-manage-section');
+      const errEl = document.getElementById('pin-error-msg');
+      errEl.classList.add('hidden');
+
+      if (appState.isUnlocked) {
+        document.getElementById('pin-modal-title').textContent = 'Editing Unlocked — Clinic PIN Settings';
+        unlockSec.classList.add('hidden');
+        manageSec.classList.remove('hidden');
+      } else {
+        document.getElementById('pin-modal-title').textContent = 'Unlock Clinic Stock Editing';
+        unlockSec.classList.remove('hidden');
+        manageSec.classList.add('hidden');
+        document.getElementById('pin-code-input').value = '';
+        document.getElementById('pin-staff-input').value = deviceProfile.staffName || '';
+        document.getElementById('pin-room-select').value = deviceProfile.room || 'Immunization Room';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (!appState.isUnlocked) {
+        setTimeout(() => document.getElementById('pin-code-input').focus(), 80);
+      }
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById('pin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitPinUnlock() {
+      const entered = (document.getElementById('pin-code-input').value || '').trim();
+      const expected = appState.shared.clinicPin || '1234';
+      const errEl = document.getElementById('pin-error-msg');
+
+      if (entered !== expected) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const staffInput = (document.getElementById('pin-staff-input').value || '').trim();
+      const roomInput = document.getElementById('pin-room-select').value;
+      if (staffInput) deviceProfile.staffName = staffInput;
+      deviceProfile.room = roomInput;
+
+      appState.isUnlocked = true;
+      closePinModal();
+      renderAllViews();
+      showToast(`Unlocked as ${getStaffLabel()}`);
+    }
+
+    function lockSession() {
+      appState.isUnlocked = false;
+      closePinModal();
+      renderAllViews();
+      showToast('Sheet locked to View-Only mode.');
+    }
+
+    async function updateClinicPin() {
+      const newPin = (document.getElementById('new-pin-input').value || '').trim();
+      if (!/^\d{4}$/.test(newPin)) {
+        showToast('Please enter a valid 4-digit numeric PIN.');
+        return;
+      }
+      appState.shared.clinicPin = newPin;
+      document.getElementById('new-pin-input').value = '';
+      closePinModal();
+      await pushFullWeekStateToCloud(`Updated shared Clinic PIN`);
+      showToast(`Shared Clinic PIN updated to ${newPin}`);
+    }
+
+    function openStaffModal() {
+      document.getElementById('modal-staff-input').value = deviceProfile.staffName || '';
+      document.getElementById('modal-room-select').value = deviceProfile.room || 'Immunization Room';
+      const modal = document.getElementById('staff-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStaffModal() {
+      const modal = document.getElementById('staff-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveStaffProfile() {
+      deviceProfile.staffName = (document.getElementById('modal-staff-input').value || '').trim();
+      deviceProfile.room = document.getElementById('modal-room-select').value;
+      closeStaffModal();
+      renderAllViews();
+      showToast(`Active profile set: ${getStaffLabel()}`);
+    }
+
+    function openActivityModal() {
+      renderActivityFeed();
+      const modal = document.getElementById('activity-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeActivityModal() {
+      const modal = document.getElementById('activity-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderActivityFeed() {
+      const list = document.getElementById('activity-feed-list');
+      const logs = appState.shared.activityLog || [];
+      if (logs.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-400 py-8">No live updates recorded yet for ${appState.weekId}.</div>`;
+        return;
+      }
+      list.innerHTML = logs.map(item => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded bg-clinical-100 text-clinical-900 font-extrabold text-[11px]">${item.staff}</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]">${item.day}</span>
+            </div>
+            <p class="font-semibold text-slate-800 mt-1">${item.summary}</p>
+          </div>
+          <span class="text-[11px] font-bold text-slate-400 shrink-0">${item.time}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION, FILTERS & 29-ITEM DIRECTORY MANAGEMENT
+    // =========================================================================
+    function switchTab(tab) {
+      const views = {
+        entry: document.getElementById('view-entry'),
+        directory: document.getElementById('view-directory'),
+        matrix: document.getElementById('view-matrix')
+      };
+      const deskBtns = {
+        entry: document.getElementById('desk-tab-entry'),
+        directory: document.getElementById('desk-tab-directory'),
+        matrix: document.getElementById('desk-tab-matrix')
+      };
+      const mobBtns = {
+        entry: document.getElementById('mob-tab-entry'),
+        directory: document.getElementById('mob-tab-directory'),
+        matrix: document.getElementById('mob-tab-matrix')
+      };
+
+      ['entry', 'directory', 'matrix'].forEach(key => {
+        if (key === tab) {
+          views[key].classList.remove('hidden');
+          if (deskBtns[key]) deskBtns[key].className = 'px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition flex items-center gap-2 bg-white text-clinical-900 shadow-sm';
+          if (mobBtns[key]) mobBtns[key].className = 'flex flex-col items-center justify-center gap-1 text-clinical-700 font-bold border-t-2 border-clinical-600 bg-clinical-50/50';
+        } else {
+          views[key].classList.add('hidden');
+          if (deskBtns[key]) deskBtns[key].className = 'px-3.5 py-2 rounded-lg text-xs lg:text-sm font-semibold transition flex items-center gap-2 text-clinical-100 hover:text-white';
+          if (mobBtns[key]) mobBtns[key].className = 'flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold border-t-2 border-transparent';
+        }
+      });
+
+      if (tab === 'entry') renderEntryView();
+      if (tab === 'directory') renderDirectoryView();
+      if (tab === 'matrix') renderMatrixView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectDay(day) {
+      appState.activeDay = day;
+      renderEntryView();
+    }
+
+    function changeWeekId(newWeekId) {
+      if (!newWeekId) return;
+      appState.weekId = newWeekId;
+      appState.shared = createDefaultWeekData(newWeekId);
+      renderAllViews();
+      if (db && currentUser) {
+        subscribeToWeekDocument(newWeekId);
+      }
+      showToast(`Switched shared sheet to ${newWeekId}`);
+    }
+
+    function toggleCompactMode() {
+      appState.compactMode = !appState.compactMode;
+      renderVaccineCards();
+    }
+
+    function setQuickFilter(filterKey) {
+      appState.quickFilter = filterKey;
+      ['all', 'routine', 'additional', 'entered', 'alerts'].forEach(k => {
+        const el = document.getElementById(`qf-${k}`);
+        if (!el) return;
+        if (k === filterKey) {
+          el.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold bg-clinical-700 text-white transition whitespace-nowrap';
+        } else {
+          el.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap';
+        }
+      });
+      renderVaccineCards();
+    }
+
+    function clearSearchFilter() {
+      const input = document.getElementById('vaccine-search');
+      if (input) input.value = '';
+      renderVaccineCards();
+    }
+
+    function setDirectoryFilter(filterKey) {
+      appState.directoryFilter = filterKey;
+      ['all29', 'branded17', 'unbranded12'].forEach(k => {
+        const el = document.getElementById(`df-${k}`);
+        if (!el) return;
+        if (k === filterKey) {
+          el.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-clinical-700 text-white whitespace-nowrap';
+        } else {
+          el.className = 'px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+        }
+      });
+      renderDirectoryView();
+    }
+
+    async function toggleMasterVaccineActive(code) {
+      if (!appState.isUnlocked) {
+        openPinModal();
+        return;
+      }
+      const current = [...(appState.shared.activeCodes || DEFAULT_ACTIVE_CODES)];
+      const idx = current.indexOf(code);
+      const meta = getVaccineMeta(code);
+      const label = meta.brand && meta.brand !== '0' ? `${meta.brand} (${code})` : `${meta.name} (${code})`;
+
+      let actionText = '';
+      if (idx > -1) {
+        if (current.length <= 1) {
+          showToast('At least one vaccine must remain active.');
+          return;
+        }
+        current.splice(idx, 1);
+        actionText = `Disabled ${label} from active tracker`;
+      } else {
+        current.push(code);
+        actionText = `Enabled ${label} in active tracker`;
+      }
+
+      appState.shared.activeCodes = current;
+      renderDirectoryView();
+      await pushFullWeekStateToCloud(actionText);
+      showToast(actionText);
+    }
+
+    async function restoreDefault17Active() {
+      appState.shared.activeCodes = [...DEFAULT_ACTIVE_CODES];
+      renderDirectoryView();
+      await pushFullWeekStateToCloud('Restored active list to 17 branded clinic vaccines');
+      showToast('Active tracker set to the 17 available branded vaccines.');
+    }
+
+    // =========================================================================
+    // 6. STOCK STEPPERS & ERROR VALIDATION
+    // =========================================================================
+    function adjustField(code, field, delta) {
+      if (!appState.isUnlocked) {
+        openPinModal();
+        return;
+      }
+      const day = appState.activeDay;
+      const rec = { ...appState.shared.records[day][code] };
+      rec[field] = Math.max(0, (parseInt(rec[field], 10) || 0) + delta);
+      rec.touched = true;
+
+      if (field === 'issued') {
+        rec.customIssued = true;
+      } else if (!rec.customIssued) {
+        rec.issued = Math.max(0, rec.demand - rec.returned);
+      }
+
+      const meta = getVaccineMeta(code);
+      const displayBrand = meta.brand && meta.brand !== '0' ? meta.brand : meta.code;
+      const summary = `${displayBrand} (${code}): Dem ${rec.demand}, Ret ${rec.returned}, Iss ${rec.issued}`;
+      pushRowUpdateToCloud(day, code, rec, summary);
+    }
+
+    function setDirectValue(code, field, rawVal) {
+      if (!appState.isUnlocked) {
+        renderVaccineCards();
+        openPinModal();
+        return;
+      }
+      const day = appState.activeDay;
+      const rec = { ...appState.shared.records[day][code] };
+      rec[field] = Math.max(0, parseInt(rawVal, 10) || 0);
+      rec.touched = true;
+
+      if (field === 'issued') {
+        rec.customIssued = true;
+      } else if (!rec.customIssued) {
+        rec.issued = Math.max(0, rec.demand - rec.returned);
+      }
+
+      const meta = getVaccineMeta(code);
+      const displayBrand = meta.brand && meta.brand !== '0' ? meta.brand : meta.code;
+      const summary = `${displayBrand} (${code}): Dem ${rec.demand}, Ret ${rec.returned}, Iss ${rec.issued}`;
+      pushRowUpdateToCloud(day, code, rec, summary);
+    }
+
+    function syncAutoIssued(code) {
+      if (!appState.isUnlocked) {
+        openPinModal();
+        return;
+      }
+      const day = appState.activeDay;
+      const rec = { ...appState.shared.records[day][code] };
+      rec.customIssued = false;
+      rec.issued = Math.max(0, rec.demand - rec.returned);
+
+      const meta = getVaccineMeta(code);
+      const displayBrand = meta.brand && meta.brand !== '0' ? meta.brand : meta.code;
+      pushRowUpdateToCloud(day, code, rec, `${displayBrand} (${code}): Synced Issued = ${rec.issued}`);
+      showToast(`Issued synced to ${rec.issued} for ${displayBrand}`);
+    }
+
+    function markRowNil(code) {
+      if (!appState.isUnlocked) {
+        openPinModal();
+        return;
+      }
+      const day = appState.activeDay;
+      const rec = {
+        ...appState.shared.records[day][code],
+        demand: 0,
+        returned: 0,
+        issued: 0,
+        customIssued: false,
+        touched: true
+      };
+      const meta = getVaccineMeta(code);
+      const displayBrand = meta.brand && meta.brand !== '0' ? meta.brand : meta.code;
+      pushRowUpdateToCloud(day, code, rec, `${displayBrand} (${code}): Confirmed NIL (0)`);
+      showToast(`${displayBrand} confirmed as NIL (0)`);
+    }
+
+    function validateEntry(rec) {
+      const issues = [];
+      if (rec.returned > rec.demand) {
+        issues.push(`Returned (${rec.returned}) exceeds Demand (${rec.demand})`);
+      }
+      const expected = Math.max(0, rec.demand - rec.returned);
+      if (rec.issued !== expected) {
+        issues.push(`Issued (${rec.issued}) differs from Demand − Returned (${expected})`);
+      }
+      return issues;
+    }
+
+    // =========================================================================
+    // 7. RENDER HEADER BADGES & FAST STOCK ENTRY VIEW
+    // =========================================================================
+    function renderAllViews() {
+      renderHeaderBadges();
+      renderEntryView();
+      if (!document.getElementById('view-directory').classList.contains('hidden')) {
+        renderDirectoryView();
+      }
+      if (!document.getElementById('view-matrix').classList.contains('hidden')) {
+        renderMatrixView();
+      }
+    }
+
+    function renderHeaderBadges() {
+      const displayed = getDisplayedVaccines();
+      const deskCount = document.getElementById('desk-active-count');
+      if (deskCount) deskCount.textContent = displayed.length;
+
+      const staffText = document.getElementById('staff-badge-text');
+      if (staffText) {
+        staffText.textContent = deviceProfile.staffName
+          ? `${deviceProfile.staffName} • ${deviceProfile.room}`
+          : `Set Staff (${deviceProfile.room})`;
+      }
+
+      const pinBtn = document.getElementById('pin-status-btn');
+      const pinIcon = document.getElementById('pin-status-icon');
+      const pinText = document.getElementById('pin-status-text');
+      const lockedBanner = document.getElementById('locked-banner');
+
+      if (appState.isUnlocked) {
+        pinBtn.className = 'inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 px-2.5 sm:px-3 py-1.5 rounded-full border border-emerald-400/50 shadow-sm transition active:scale-95';
+        pinIcon.className = 'fa-solid fa-lock-open';
+        pinText.textContent = 'Unlocked';
+        if (lockedBanner) lockedBanner.classList.add('hidden');
+      } else {
+        pinBtn.className = 'inline-flex items-center gap-1.5 text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 px-2.5 sm:px-3 py-1.5 rounded-full border border-amber-400/50 shadow-sm transition active:scale-95';
+        pinIcon.className = 'fa-solid fa-lock';
+        pinText.textContent = 'Locked (View Only)';
+        if (lockedBanner) lockedBanner.classList.remove('hidden');
+      }
+
+      const logs = appState.shared.activityLog || [];
+      const countEl = document.getElementById('header-activity-count');
+      if (countEl) countEl.textContent = logs.length;
+
+      const tickerBar = document.getElementById('live-ticker-bar');
+      const tickerText = document.getElementById('live-ticker-text');
+      if (logs.length > 0 && tickerBar && tickerText) {
+        tickerBar.classList.remove('hidden');
+        const latest = logs[0];
+        tickerText.textContent = `${latest.staff} [${latest.day} • ${latest.time}]: ${latest.summary}`;
+      } else if (tickerBar) {
+        tickerBar.classList.add('hidden');
+      }
+    }
+
+    function renderEntryView() {
+      const weekInput = document.getElementById('session-week');
+      if (weekInput) weekInput.value = appState.weekId;
+      document.getElementById('footer-day-label').textContent = appState.activeDay;
+
+      const displayed = getDisplayedVaccines();
+      const routineCount = displayed.filter(v => v.category === 'routine').length;
+      const additionalCount = displayed.filter(v => v.category === 'additional').length;
+      const masterExtraCount = displayed.filter(v => v.category === 'master').length;
+
+      document.getElementById('active-items-pill').textContent =
+        `${displayed.length} Active Vaccines (${routineCount} Routine + ${additionalCount + masterExtraCount} Additional) • ${appState.weekId}`;
+
+      const qfAll = document.getElementById('qf-all');
+      const qfRoutine = document.getElementById('qf-routine');
+      const qfAdditional = document.getElementById('qf-additional');
+      if (qfAll) qfAll.textContent = `All Active (${displayed.length})`;
+      if (qfRoutine) qfRoutine.textContent = `Routine 10 (${routineCount})`;
+      if (qfAdditional) qfAdditional.textContent = `Additional 7 (${additionalCount + masterExtraCount})`;
+
+      // Day Selector Tabs
+      const dayGrid = document.getElementById('day-selector-grid');
+      dayGrid.innerHTML = DAYS.map(day => {
+        const isActive = day === appState.activeDay;
+        const recs = displayed.map(v => appState.shared.records[day][v.code]);
+        const dayIssued = recs.reduce((sum, r) => sum + (r.issued || 0), 0);
+        const hasWarn = recs.some(r => validateEntry(r).length > 0);
+
+        return `
+          <button onclick="selectDay('${day}')"
+            class="relative py-2.5 px-1 rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center
+            ${isActive
+              ? 'bg-clinical-700 text-white border-clinical-800 shadow-md ring-2 ring-clinical-500/40'
+              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+            <span class="text-xs sm:text-sm font-extrabold tracking-wide">${day}</span>
+            <span class="text-[10px] font-semibold mt-0.5 ${isActive ? 'text-clinical-100' : 'text-slate-400'}">${dayIssued} iss.</span>
+            ${hasWarn ? `<span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border-2 border-white"></span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      // Daily Totals & Validation Check
+      let totalD = 0, totalR = 0, totalI = 0, warnCount = 0;
+      displayed.forEach(v => {
+        const r = appState.shared.records[appState.activeDay][v.code];
+        totalD += r.demand;
+        totalR += r.returned;
+        totalI += r.issued;
+        if (validateEntry(r).length > 0) warnCount++;
+      });
+
+      document.getElementById('day-total-demand').textContent = totalD;
+      document.getElementById('day-total-returned').textContent = totalR;
+      document.getElementById('day-total-issued').textContent = totalI;
+
+      const banner = document.getElementById('validation-banner');
+      if (warnCount > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('validation-day-name').textContent = appState.activeDay;
+        document.getElementById('validation-banner-text').textContent =
+          `${warnCount} item(s) on ${appState.activeDay} have Returned > Demand or Issued differing from (Demand − Returned).`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      renderVaccineCards();
+    }
+
+    function buildVaccineCardHTML(v, displayIndex) {
+      const rec = appState.shared.records[appState.activeDay][v.code];
+      const issues = validateEntry(rec);
+      const hasError = issues.length > 0;
+      const isNil = rec.touched && rec.demand === 0 && rec.returned === 0 && rec.issued === 0;
+      const compact = appState.compactMode;
+      const locked = !appState.isUnlocked;
+
+      const hasValidBrand = v.brand && v.brand !== '0';
+      const brandBadge = hasValidBrand
+        ? `<span class="text-xs sm:text-sm font-black tracking-wide px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 shadow-2xs border border-amber-500/40">${v.brand}</span>`
+        : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-200 text-slate-700">UNBRANDED</span>`;
+
+      const updatedTag = rec.lastUpdatedBy
+        ? `<span class="text-[10px] font-medium text-slate-400 block mt-1"><i class="fa-solid fa-user-check text-clinical-600 mr-1"></i>Updated by ${rec.lastUpdatedBy}${rec.lastUpdatedAt ? ' at ' + rec.lastUpdatedAt : ''}</span>`
+        : '';
+
+      return `
+        <div class="bg-white rounded-2xl border ${hasError ? 'border-rose-300 ring-2 ring-rose-500/15' : 'border-slate-200'} shadow-sm p-3.5 sm:p-4 transition hover:border-clinical-300 flex flex-col justify-between gap-3">
+          
+          <!-- Top Row: Brand Name Badge + Code + Generic Name + NIL Button -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${displayIndex}</span>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${brandBadge}
+                  <span class="text-xs font-extrabold tracking-wider px-2 py-0.5 rounded-md bg-clinical-50 text-clinical-800 border border-clinical-200">${v.code}</span>
+                  ${isNil ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">NIL (0)</span>` : ''}
+                  ${rec.customIssued ? `<button onclick="syncAutoIssued('${v.code}')" title="Re-sync Issued = Demand − Returned" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200"><i class="fa-solid fa-link-slash"></i> Manual Issued</button>` : ''}
+                </div>
+                <h3 class="font-semibold text-xs sm:text-sm text-slate-700 mt-1.5 leading-snug">${v.name}</h3>
+                ${updatedTag}
+              </div>
+            </div>
+
+            <button onclick="markRowNil('${v.code}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition active:scale-95 shrink-0
+              ${isNil ? 'bg-slate-800 text-white border-slate-800' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'} ${locked ? 'opacity-70' : ''}">
+              NIL / 0
+            </button>
+          </div>
+
+          <!-- 3-Column Steppers: Demand | Returned | Issued -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-2.5 ${locked ? 'opacity-85' : ''}">
+            
+            <!-- DEMAND -->
+            <div class="bg-blue-50/60 border border-blue-200/80 rounded-xl p-2 flex flex-col items-center">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-800 mb-1.5">Demand</span>
+              <div class="flex items-center justify-between w-full gap-1">
+                <button onclick="adjustField('${v.code}', 'demand', -1)" aria-label="Decrease Demand"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-blue-200 text-blue-700 font-extrabold text-lg flex items-center justify-center shadow-2xs active:scale-90 hover:bg-blue-100 transition">−</button>
+                <input type="number" min="0" value="${rec.demand}" ${locked ? 'readonly' : ''}
+                  onchange="setDirectValue('${v.code}', 'demand', this.value)"
+                  class="w-10 sm:w-12 text-center font-extrabold text-base sm:text-lg text-blue-950 bg-transparent focus:outline-none focus:bg-white focus:rounded-lg" />
+                <button onclick="adjustField('${v.code}', 'demand', 1)" aria-label="Increase Demand"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 text-white font-extrabold text-lg flex items-center justify-center shadow-2xs active:scale-90 hover:bg-blue-700 transition">+</button>
+              </div>
+              ${!compact ? `
+              <div class="flex items-center gap-1 mt-1.5 w-full">
+                <button onclick="adjustField('${v.code}', 'demand', 5)" class="flex-1 py-1 rounded-lg bg-white/90 hover:bg-blue-100 border border-blue-200 text-[10px] font-extrabold text-blue-700 active:scale-95 transition">+5</button>
+                <button onclick="adjustField('${v.code}', 'demand', 10)" class="flex-1 py-1 rounded-lg bg-white/90 hover:bg-blue-100 border border-blue-200 text-[10px] font-extrabold text-blue-700 active:scale-95 transition">+10</button>
+              </div>` : ''}
+            </div>
+
+            <!-- RETURNED -->
+            <div class="bg-amber-50/60 border border-amber-200/80 rounded-xl p-2 flex flex-col items-center">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 mb-1.5">Returned</span>
+              <div class="flex items-center justify-between w-full gap-1">
+                <button onclick="adjustField('${v.code}', 'returned', -1)" aria-label="Decrease Returned"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-amber-200 text-amber-700 font-extrabold text-lg flex items-center justify-center shadow-2xs active:scale-90 hover:bg-amber-100 transition">−</button>
+                <input type="number" min="0" value="${rec.returned}" ${locked ? 'readonly' : ''}
+                  onchange="setDirectValue('${v.code}', 'returned', this.value)"
+                  class="w-10 sm:w-12 text-center font-extrabold text-base sm:text-lg text-amber-950 bg-transparent focus:outline-none focus:bg-white focus:rounded-lg" />
+                <button onclick="adjustField('${v.code}', 'returned', 1)" aria-label="Increase Returned"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-white font-extrabold text-lg flex items-center justify-center shadow-2xs active:scale-90 hover:bg-amber-600 transition">+</button>
+              </div>
+              ${!compact ? `
+              <div class="flex items-center gap-1 mt-1.5 w-full">
+                <button onclick="adjustField('${v.code}', 'returned', 2)" class="flex-1 py-1 rounded-lg bg-white/90 hover:bg-amber-100 border border-amber-200 text-[10px] font-extrabold text-amber-700 active:scale-95 transition">+2</button>
+                <button onclick="adjustField('${v.code}', 'returned', 5)" class="flex-1 py-1 rounded-lg bg-white/90 hover:bg-amber-100 border border-amber-200 text-[10px] font-extrabold text-amber-700 active:scale-95 transition">+5</button>
+              </div>` : ''}
+            </div>
+
+            <!-- ISSUED -->
+            <div class="bg-clinical-50/80 border border-clinical-200 rounded-xl p-2 flex flex-col items-center">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-clinical-800 mb-1.5">Issued</span>
+              <div class="flex items-center justify-between w-full gap-1">
+                <button onclick="adjustField('${v.code}', 'issued', -1)" aria-label="Decrease Issued"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-clinical-200 text-clinical-700 font-extrabold text-lg flex items-center justify-center shadow-2xs active:scale-90 hover:bg-clinical-100 transition">−</button>
+                <input type="number" min="0" value="${rec.issued}" ${locked ? 'readonly' : ''}
+                  onchange="setDirectValue('${v.code}', 'issued', this.value)"
+                  class="w-10 sm:w-12 text-center font-extrabold text-base sm:text-lg text-clinical-950 bg-transparent focus:outline-none focus:bg-white focus:rounded-lg" />
+                <button onclick="adjustField('${v.code}', 'issued', 1)" aria-label="Increase Issued"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-clinical-600 text-white font-extrabold text-lg flex items-center justify-center shadow-2xs active:scale-90 hover:bg-clinical-700 transition">+</button>
+              </div>
+              ${!compact ? `
+              <div class="mt-1.5 w-full text-center">
+                <span class="block py-1 text-[10px] font-semibold text-clinical-700 truncate">
+                  ${rec.customIssued ? 'Manual Override' : 'Auto: D − R'}
+                </span>
+              </div>` : ''}
+            </div>
+
+          </div>
+
+          <!-- Inline Validation Warning -->
+          ${hasError ? `
+            <div class="bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-[11px] text-rose-700 font-semibold flex items-center justify-between gap-2">
+              <span><i class="fa-solid fa-circle-exclamation mr-1"></i> ${issues[0]}</span>
+              ${rec.customIssued ? `<button onclick="syncAutoIssued('${v.code}')" class="underline font-bold whitespace-nowrap">Sync D−R</button>` : ''}
+            </div>
+          ` : ''}
+
+        </div>
+      `;
+    }
+
+    function renderVaccineCards() {
+      const container = document.getElementById('vaccine-cards-container');
+      const searchInput = document.getElementById('vaccine-search');
+      const query = (searchInput.value || '').toLowerCase().trim();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
+
+      const qFilter = appState.quickFilter || 'all';
+      document.getElementById('compact-label').textContent = appState.compactMode ? 'Detailed' : 'Compact';
+
+      const displayed = getDisplayedVaccines();
+      const filtered = displayed.filter(v => {
+        const matchesText =
+          v.code.toLowerCase().includes(query) ||
+          (v.brand || '').toLowerCase().includes(query) ||
+          v.name.toLowerCase().includes(query);
+        if (!matchesText) return false;
+
+        const rec = appState.shared.records[appState.activeDay][v.code];
+        if (qFilter === 'routine') return v.category === 'routine';
+        if (qFilter === 'additional') return v.category !== 'routine';
+        if (qFilter === 'entered') return rec.demand > 0 || rec.returned > 0 || rec.issued > 0;
+        if (qFilter === 'alerts') return validateEntry(rec).length > 0;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-500 text-sm">
+            No vaccines match the active filter. <button onclick="clearSearchFilter(); setQuickFilter('all');" class="text-clinical-700 font-bold underline ml-1">Reset Filters</button>
+          </div>`;
+        return;
+      }
+
+      // If showing 'all' without search, split cleanly into "Routine 10" and "Additional Clinic Vaccines (7)"
+      if (qFilter === 'all' && query === '') {
+        const routineList = filtered.filter(v => v.category === 'routine');
+        const additionalList = filtered.filter(v => v.category !== 'routine');
+
+        let html = '';
+        if (routineList.length > 0) {
+          html += `
+            <div class="space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-clinical-800 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-clinical-600"></span>
+                  Routine Requisition Form Vaccines (${routineList.length})
+                </h3>
+                <span class="text-[11px] font-semibold text-slate-500">Primary Daily Sheet</span>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                ${routineList.map((v, i) => buildVaccineCardHTML(v, i + 1)).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        if (additionalList.length > 0) {
+          html += `
+            <div class="space-y-3 pt-2">
+              <div class="flex items-center justify-between px-1 border-t border-slate-200 pt-4">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                  Additional Clinic Vaccines (${additionalList.length})
+                </h3>
+                <span class="text-[11px] font-semibold text-slate-500">Available Branded Fridge Stock</span>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                ${additionalList.map((v, i) => buildVaccineCardHTML(v, routineList.length + i + 1)).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        container.innerHTML = html;
+      } else {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            ${filtered.map((v, i) => buildVaccineCardHTML(v, i + 1)).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDER 29-ITEM CLINIC VACCINE DIRECTORY VIEW
+    // =========================================================================
+    function renderDirectoryView() {
+      const tbody = document.getElementById('directory-table-body');
+      const query = (document.getElementById('directory-search').value || '').toLowerCase().trim();
+      const dFilter = appState.directoryFilter || 'all29';
+      const activeSet = new Set(appState.shared.activeCodes || DEFAULT_ACTIVE_CODES);
+
+      const filtered = MASTER_29_VACCINES.filter(v => {
+        const hasValidBrand = v.brand && v.brand !== '0';
+        if (dFilter === 'branded17' && !hasValidBrand) return false;
+        if (dFilter === 'unbranded12' && hasValidBrand) return false;
+
+        if (!query) return true;
+        return (
+          String(v.sr).includes(query) ||
+          v.code.toLowerCase().includes(query) ||
+          (v.brand || '').toLowerCase().includes(query) ||
+          v.name.toLowerCase().includes(query)
+        );
+      });
+
+      tbody.innerHTML = filtered.map(v => {
+        const isActive = activeSet.has(v.code);
+        const hasValidBrand = v.brand && v.brand !== '0';
+        const groupBadge = v.category === 'routine'
+          ? `<span class="px-2 py-0.5 rounded bg-clinical-100 text-clinical-900 font-bold text-[10px]">Routine 10</span>`
+          : v.category === 'additional'
+            ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">Additional 7</span>`
+            : `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">Master Only</span>`;
+
+        return `
+          <tr class="${isActive ? 'bg-white' : 'bg-slate-50/70'} hover:bg-clinical-50/40 transition">
+            <td class="py-2.5 px-3 text-center font-bold text-slate-500">${v.sr}</td>
+            <td class="py-2.5 px-3 font-extrabold text-clinical-900">${v.code}</td>
+            <td class="py-2.5 px-3">
+              ${hasValidBrand
+                ? `<span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[11px]">${v.brand}</span>`
+                : `<span class="text-slate-400 italic text-[11px]">${v.brand === '0' ? '0 (Zero)' : '—'}</span>`}
+            </td>
+            <td class="py-2.5 px-3 font-medium text-slate-800">${v.name}</td>
+            <td class="py-2.5 px-3">${groupBadge}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="toggleMasterVaccineActive('${v.code}')"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold transition active:scale-95
+                ${isActive ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+                <span class="w-2 h-2 rounded-full ${isActive ? 'bg-emerald-600' : 'bg-slate-400'}"></span>
+                ${isActive ? 'ACTIVE' : 'OFF'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. RENDER WEEKLY SHEET & HORIZONTAL BAR CHART
+    // =========================================================================
+    function renderMatrixView() {
+      const subtitle = document.getElementById('matrix-meta-subtitle');
+      subtitle.textContent = `Week: ${appState.weekId} | Sync Status: ${isCloudConnected ? 'Live Cloud Sync' : 'Local'} | Viewer: ${getStaffLabel()}`;
+
+      const tbody = document.getElementById('matrix-table-body');
+      const tfoot = document.getElementById('matrix-table-foot');
+      const chartContainer = document.getElementById('consumption-chart');
+
+      const displayed = getDisplayedVaccines();
+      const dayTotals = {};
+      DAYS.forEach(d => dayTotals[d] = { d: 0, r: 0, i: 0 });
+      let grandD = 0, grandR = 0, grandI = 0;
+
+      const rowStats = displayed.map(v => {
+        let rowD = 0, rowR = 0, rowI = 0;
+        DAYS.forEach(d => {
+          const rec = appState.shared.records[d][v.code];
+          rowD += rec.demand;
+          rowR += rec.returned;
+          rowI += rec.issued;
+
+          dayTotals[d].d += rec.demand;
+          dayTotals[d].r += rec.returned;
+          dayTotals[d].i += rec.issued;
+        });
+        grandD += rowD;
+        grandR += rowR;
+        grandI += rowI;
+        return { ...v, rowD, rowR, rowI };
+      });
+
+      const maxScale = Math.max(1, ...rowStats.map(s => Math.max(s.rowD, s.rowI + s.rowR)));
+
+      chartContainer.innerHTML = rowStats.map(stat => {
+        const issuedPct = Math.round((stat.rowI / maxScale) * 100);
+        const returnedPct = Math.round((stat.rowR / maxScale) * 100);
+        const brandLabel = stat.brand && stat.brand !== '0' ? stat.brand : stat.code;
+
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2 truncate pr-2">
+                <span class="font-extrabold text-[11px] px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 shrink-0">${brandLabel}</span>
+                <span class="font-bold text-clinical-800 shrink-0">${stat.code}</span>
+                <span class="text-slate-500 font-medium truncate hidden sm:inline">${stat.name}</span>
+              </div>
+              <div class="flex items-center gap-3 shrink-0 font-bold">
+                ${stat.rowR > 0 ? `<span class="text-amber-600 text-[11px]">${stat.rowR} ret</span>` : ''}
+                <span class="text-clinical-800">${stat.rowI} iss <span class="text-slate-400 font-normal">/ ${stat.rowD} dem</span></span>
+              </div>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+              <div style="width: ${issuedPct}%" class="bg-clinical-600 h-full transition-all duration-500" title="Net Issued: ${stat.rowI}"></div>
+              <div style="width: ${returnedPct}%" class="bg-amber-400 h-full transition-all duration-500" title="Returned: ${stat.rowR}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      tbody.innerHTML = rowStats.map(stat => {
+        const dayCells = DAYS.map((d, dIdx) => {
+          const rec = appState.shared.records[d][stat.code];
+          const shade = dIdx % 2 === 0 ? 'bg-slate-50/60' : 'bg-white';
+          const warn = validateEntry(rec).length > 0;
+
+          return `
+            <td class="py-2 px-1.5 text-center border-r border-slate-200 ${shade} font-medium text-slate-700">${rec.demand}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-200 ${shade} ${rec.returned > 0 ? 'text-amber-700 font-semibold' : 'text-slate-400'}">${rec.returned}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-300 ${shade} font-extrabold ${warn ? 'bg-rose-100 text-rose-800' : 'text-clinical-800'}">${rec.issued}</td>
+          `;
+        }).join('');
+
+        const brandTag = stat.brand && stat.brand !== '0'
+          ? `<span class="font-extrabold text-[11px] px-1.5 py-0.5 rounded bg-amber-300 text-slate-950">${stat.brand}</span>`
+          : '';
+
+        return `
+          <tr class="hover:bg-clinical-50/40 transition">
+            <td class="py-2 px-3 font-extrabold text-clinical-900 border-r border-slate-300 sticky left-0 bg-white z-10">${stat.code}</td>
+            <td class="py-2 px-3 border-r border-slate-300">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${brandTag}
+                <span class="font-semibold text-slate-700">${stat.name}</span>
+              </div>
+            </td>
+            ${dayCells}
+            <td class="py-2 px-2 text-center border-r border-slate-200 bg-clinical-50/70 font-bold text-blue-800">${stat.rowD}</td>
+            <td class="py-2 px-2 text-center border-r border-slate-200 bg-clinical-50/70 font-bold text-amber-700">${stat.rowR}</td>
+            <td class="py-2 px-2 text-center bg-clinical-100/80 font-extrabold text-clinical-900">${stat.rowI}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const footerDayCells = DAYS.map(d => `
+        <td class="py-2.5 px-1.5 text-center border-r border-slate-200 text-blue-800">${dayTotals[d].d}</td>
+        <td class="py-2.5 px-1.5 text-center border-r border-slate-200 text-amber-700">${dayTotals[d].r}</td>
+        <td class="py-2.5 px-1.5 text-center border-r border-slate-300 text-clinical-900">${dayTotals[d].i}</td>
+      `).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" class="py-2.5 px-3 text-right uppercase tracking-wider text-slate-700 border-r border-slate-300 sticky left-0 bg-slate-100 z-10">Daily / Weekly Totals</td>
+          ${footerDayCells}
+          <td class="py-2.5 px-2 text-center border-r border-clinical-700 bg-clinical-900 text-blue-200">${grandD}</td>
+          <td class="py-2.5 px-2 text-center border-r border-clinical-700 bg-clinical-900 text-amber-200">${grandR}</td>
+          <td class="py-2.5 px-2 text-center bg-clinical-900 text-emerald-300">${grandI}</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // 10. WHATSAPP SUMMARY, CSV EXPORT & MODALS
+    // =========================================================================
+    function openShareExportModal() {
+      document.getElementById('share-day-name').textContent = appState.activeDay;
+      const modal = document.getElementById('share-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeShareExportModal() {
+      const modal = document.getElementById('share-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyWhatsAppSummary(scope) {
+      const displayed = getDisplayedVaccines();
+      const lines = [];
+      lines.push(`*AL KHALIDIA PHC PHARMACY*`);
+      lines.push(`Vaccine Requisition (${scope === 'day' ? appState.activeDay : 'MON–FRI Weekly'})`);
+      lines.push(`Week: ${appState.weekId} | By: ${getStaffLabel()}`);
+      lines.push(`--------------------------------`);
+
+      if (scope === 'day') {
+        const d = appState.activeDay;
+        let totD = 0, totR = 0, totI = 0;
+        displayed.forEach(v => {
+          const r = appState.shared.records[d][v.code];
+          totD += r.demand; totR += r.returned; totI += r.issued;
+          const bLabel = v.brand && v.brand !== '0' ? v.brand : v.code;
+          lines.push(`*${bLabel}* (${v.code}): Dem ${r.demand} | Ret ${r.returned} | *Iss ${r.issued}*`);
+        });
+        lines.push(`--------------------------------`);
+        lines.push(`*TOTAL (${d}): Demand ${totD} | Returned ${totR} | Net Issued ${totI}*`);
+      } else {
+        let grandD = 0, grandR = 0, grandI = 0;
+        displayed.forEach(v => {
+          let wD = 0, wR = 0, wI = 0;
+          DAYS.forEach(d => {
+            const r = appState.shared.records[d][v.code];
+            wD += r.demand; wR += r.returned; wI += r.issued;
+          });
+          grandD += wD; grandR += wR; grandI += wI;
+          const bLabel = v.brand && v.brand !== '0' ? v.brand : v.code;
+          lines.push(`*${bLabel}* (${v.code}): Dem ${wD} | Ret ${wR} | *Iss ${wI}*`);
+        });
+        lines.push(`--------------------------------`);
+        lines.push(`*WEEKLY TOTAL: Demand ${grandD} | Returned ${grandR} | Net Issued ${grandI}*`);
+      }
+
+      const textarea = document.createElement('textarea');
+      textarea.value = lines.join('\n');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${scope === 'day' ? appState.activeDay : 'Weekly'} summary copied for WhatsApp!`);
+      } catch (err) {
+        showToast('Unable to copy automatically. Please use Export CSV.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function exportCSV() {
+      const displayed = getDisplayedVaccines();
+      const headers = [
+        'Sr_No', 'Item_Code', 'Brand_Name', 'Generic_Description', 'Group',
+        'MON_Demand', 'MON_Returned', 'MON_Issued',
+        'TUE_Demand', 'TUE_Returned', 'TUE_Issued',
+        'WED_Demand', 'WED_Returned', 'WED_Issued',
+        'THU_Demand', 'THU_Returned', 'THU_Issued',
+        'FRI_Demand', 'FRI_Returned', 'FRI_Issued',
+        'Week_Total_Demand', 'Week_Total_Returned', 'Week_Total_Issued'
+      ];
+
+      const rows = [headers.join(',')];
+      displayed.forEach(v => {
+        let wD = 0, wR = 0, wI = 0;
+        const cols = [v.sr, v.code, `"${v.brand}"`, `"${v.name}"`, v.category];
+        DAYS.forEach(d => {
+          const r = appState.shared.records[d][v.code];
+          wD += r.demand; wR += r.returned; wI += r.issued;
+          cols.push(r.demand, r.returned, r.issued);
+        });
+        cols.push(wD, wR, wI);
+        rows.push(cols.join(','));
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.join('\n'));
+      const link = document.createElement('a');
+      link.setAttribute('href', csvContent);
+      link.setAttribute('download', `Al_Khalidia_PHC_Vaccines_${appState.weekId}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('CSV exported for Excel!');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-message').textContent = msg;
+      box.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    function openConfirmModal(type) {
+      const modal = document.getElementById('confirm-modal');
+      const title = document.getElementById('modal-title');
+      const desc = document.getElementById('modal-desc');
+      const btn = document.getElementById('modal-confirm-btn');
+
+      if (type === 'nilDay') {
+        title.textContent = `Confirm NIL (0) for Unentered Items on ${appState.activeDay}?`;
+        desc.textContent = `All active vaccines currently at 0 Demand and 0 Returned on ${appState.activeDay} will be confirmed as NIL (0) across all synced clinic devices.`;
+        btn.textContent = 'Confirm NIL (0)';
+        btn.onclick = async () => {
+          const day = appState.activeDay;
+          const staffTag = getStaffLabel();
+          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          getDisplayedVaccines().forEach(v => {
+            const r = appState.shared.records[day][v.code];
+            if (r.demand === 0 && r.returned === 0 && r.issued === 0) {
+              r.touched = true;
+              r.lastUpdatedBy = staffTag;
+              r.lastUpdatedAt = timeStr;
+            }
+          });
+          closeConfirmModal();
+          await pushFullWeekStateToCloud(`Marked unentered items NIL (0) on ${day}`);
+          showToast(`Zero-count rows marked NIL (0) on ${day}.`);
+        };
+      } else if (type === 'restoreDefault') {
+        title.textContent = 'Load Sheet MON & TUE Data Across All Devices?';
+        desc.textContent = 'This resets the shared weekly sheet to the 17 active branded clinic vaccines with their exact pre-loaded MON & TUE figures.';
+        btn.textContent = 'Load Sheet Data';
+        btn.onclick = async () => {
+          const keepPin = appState.shared.clinicPin;
+          const keepLogs = appState.shared.activityLog || [];
+          appState.shared = createDefaultWeekData(appState.weekId);
+          appState.shared.clinicPin = keepPin;
+          appState.shared.activityLog = keepLogs;
+          closeConfirmModal();
+          await pushFullWeekStateToCloud('Loaded baseline MON & TUE sheet data');
+          showToast('Loaded baseline MON & TUE sheet data.');
+        };
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Expose functions globally for inline HTML event handlers
+    Object.assign(window, {
+      switchTab,
+      selectDay,
+      changeWeekId,
+      toggleCompactMode,
+      setQuickFilter,
+      clearSearchFilter,
+      setDirectoryFilter,
+      toggleMasterVaccineActive,
+      restoreDefault17Active,
+      triggerInstallApp,
+      closeInstallModal,
+      executeDeferredInstall,
+      copyAppLink,
+      openShareExportModal,
+      closeShareExportModal,
+      adjustField,
+      setDirectValue,
+      syncAutoIssued,
+      markRowNil,
+      copyWhatsAppSummary,
+      exportCSV,
+      openConfirmModal,
+      closeConfirmModal,
+      guardedAction,
+      openPinModal,
+      closePinModal,
+      submitPinUnlock,
+      lockSession,
+      updateClinicPin,
+      openStaffModal,
+      closeStaffModal,
+      saveStaffProfile,
+      openActivityModal,
+      closeActivityModal
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPWACapabilities();
+      renderAllViews();
+      initFirebaseSync();
+    });
+  </script>
+</body>
+</html>
